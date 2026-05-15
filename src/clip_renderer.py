@@ -5,8 +5,6 @@ Uses FFmpeg via subprocess to avoid GPL licensing complications with cv2.
 """
 
 import logging
-import os
-import shutil
 import subprocess
 from pathlib import Path
 from typing import Optional

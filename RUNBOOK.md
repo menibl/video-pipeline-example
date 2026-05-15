@@ -80,6 +80,21 @@ docker compose version  # should print a version
 
 If both commands work you are ready. Continue to Part 2.
 
+### Quick-start: automated WSL setup + local API test
+
+If you want to test the pipeline end-to-end without connecting to the production
+database, use the automated script:
+
+```bash
+# From the pipeline directory in WSL:
+bash deploy/wsl-setup-test.sh
+```
+
+The script automates Parts 2–4 and 7 for WSL — it copies files to `~/video-pipeline`,
+starts a local Postgres + RTSP server, creates test data, builds the Docker image,
+runs the pipeline, and runs `pipeline_validate.py`. See `deploy/wsl-setup-test.sh`
+for details.
+
 ---
 
 ## Part 2 — Copy the pipeline files to the host
@@ -126,6 +141,16 @@ ls /opt/video-pipeline
 ### If your target host is WSL on Windows
 
 You do **not** need to know the WSL IP or `user@host`. Instead, **pull** the files from inside WSL.
+
+**Quick start for WSL:**
+Instead of manual file copy, run the automated script (from the pipeline directory):
+```bash
+bash deploy/wsl-setup-test.sh
+```
+This copies files, starts a local Postgres + RTSP server, builds the image, runs the
+pipeline, and validates it. Jump to the script's output summary when it finishes.
+
+If you prefer manual setup, use one of the options below.
 
 **Option C — pull via scp from inside WSL (recommended for WSL)**
 
@@ -574,6 +599,135 @@ docker compose exec stream-1 ls /data/rendered/
 ```
 
 ---
+
+---
+
+## Part 7 — End-to-end validation
+
+Run this after deploying the pipeline to verify every stage works correctly.
+
+### Prerequisites
+
+- Pipeline deployed and running (`docker compose up -d`)
+- `.env` file configured with real DB credentials and camera IDs
+
+### Run the validation script
+
+```bash
+cd /opt/video-pipeline
+python3 deploy/pipeline_validate.py
+```
+
+For a targeted check:
+
+```bash
+# Quick DB connectivity test
+python3 deploy/pipeline_validate.py --check-db
+
+# Skip notification checks if readDB is not set up yet
+python3 deploy/pipeline_validate.py --skip 3.4
+
+# Validate a specific stream
+python3 deploy/pipeline_validate.py --stream stream-1
+
+# Full validation with verbose output
+python3 deploy/pipeline_validate.py
+```
+
+### What each step validates
+
+| Step | What is checked | Pass criteria |
+|------|----------------|---------------|
+| DB connectivity | Pipeline can reach the remote Postgres DB | psql connection succeeds |
+| 3.1 — Stream reachability | Pipeline containers are running; MediaMTX API is reachable (if used) | Active containers, MediaMTX paths list contains streams |
+| 3.2 — Ingest → chunker | Stream connection opened, camera config fetched, segments created | "Stream opened", "Fetching config", "New segment" in logs |
+| 3.3 — Motion → YOLO → clip | Motion frames detected, clips rendered, YOLO inference runs | "Motion detected", "Rendering", "AI result written" in logs |
+| 3.4 — Notification pipeline | readDB service reachable, SMS/email endpoints respond | HTTP 200 on send_sms and send_email |
+| 3.5 — AI analysis | ONNX model loaded, inference produces detection results | "AI model loaded" in logs, .json files in rendered dir |
+
+### Manual smoke test (no external DB required)
+
+For a fully offline validation on a clean host:
+
+```bash
+# 1. Start local Postgres
+docker run -d --name test-db \
+  -e POSTGRES_USER=pipeline_user \
+  -e POSTGRES_PASSWORD=testpassword \
+  -e POSTGRES_DB=maia \
+  -p 5432:5432 \
+  postgres:16
+
+# 2. Create schema and test data
+docker exec test-db psql -U pipeline_user -d maia <<'SQL'
+CREATE TABLE users (id TEXT PRIMARY KEY, preferences JSONB);
+CREATE TABLE cameras (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), stream_url TEXT NOT NULL, stream_type TEXT NOT NULL DEFAULT 'rtsp', active BOOLEAN NOT NULL DEFAULT true);
+CREATE TABLE missions (id SERIAL PRIMARY KEY, camera_id TEXT NOT NULL REFERENCES cameras(id), priority INT DEFAULT 0, settings JSONB);
+INSERT INTO users (id, preferences) VALUES ('user-test-1', '{}');
+INSERT INTO cameras (id, user_id, stream_url, stream_type, active) VALUES ('cam-test-1', 'user-test-1', 'rtsp://127.0.0.1:8554/test', 'rtsp', true);
+INSERT INTO missions (camera_id, priority, settings) VALUES ('cam-test-1', 1, '{"segment_seconds": 10, "fps": 25, "motion_threshold": 20}');
+SQL
+
+# 3. Start MediaMTX test RTSP server
+docker run -d --name rtsp-server --network host bluenviron/mediamtx:latest
+
+# 4. Push test video stream
+ffmpeg -f lavfi -i testsrc=size=1280x720:rate=25 -t 10 /tmp/test.mp4
+ffmpeg -re -stream_loop -1 -i /tmp/test.mp4 -c copy -f rtsp rtsp://127.0.0.1:8554/test &
+
+# 5. Configure .env for local test
+cat > .env <<'EOF'
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=maia
+DB_USER=pipeline_user
+DB_PASSWORD=testpassword
+CAMERA_ID_1=cam-test-1
+LOG_LEVEL=DEBUG
+EOF
+
+# 6. Build and run pipeline
+docker compose build
+docker compose up -d stream-1
+
+# 7. Run validation (wait ~15s for motion detection to kick in)
+sleep 15
+python3 deploy/pipeline_validate.py
+```
+
+### Expected validation output
+
+```
+INFO DB connectivity
+INFO   ✓ DATABASE_URL configured
+INFO ━ Step 3.1 — Stream reachability
+INFO   ✓ 1 camera(s) configured: cam-test-1
+INFO   ✓ 1 pipeline container(s) running
+INFO   ✓   pipeline-stream-1: running
+INFO ━ Step 3.2 — Ingest → chunker pipeline
+INFO   ✓ [pipeline-stream-1] Stream connection established
+INFO   ✓ [pipeline-stream-1] Camera config fetched from DB
+INFO   ✓ [pipeline-stream-1] Segments being created
+INFO   ✓ [pipeline-stream-1] No recent errors
+INFO ━ Step 3.3 — Motion detection → YOLO → clip rendering
+INFO   ✓ [pipeline-stream-1] Motion detected (12 time(s) in recent logs)
+INFO   ✓ [pipeline-stream-1] Clip rendering active (3 clip(s))
+INFO   ✓ [pipeline-stream-1] AI inference producing results (3 clip(s))
+INFO   ✓ 3 rendered clip(s) available
+INFO   ✓ 3 AI result file(s) available
+INFO ━ Step 3.4 — Notification pipeline
+INFO   ✓ readDB (localhost:5500) reachable
+INFO   ✓ send_sms endpoint responds
+INFO   ✓ send_email endpoint responds
+INFO ━ Step 3.5 — AI analysis
+INFO   ✓ [pipeline-stream-1] AI model loaded successfully
+INFO   ✓ [pipeline-stream-1] YOLO producing results (0 detection(s) across recent clips)
+INFO   ✓ AI model file exists at /models/detector.onnx
+INFO
+INFO ══════════════════════════════════════════════════
+INFO All checks passed — pipeline is healthy.
+INFO ══════════════════════════════════════════════════
+```
 
 ## Troubleshooting quick reference
 

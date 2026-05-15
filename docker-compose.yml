@@ -1,5 +1,3 @@
-version: "3.9"
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Video Pipeline — up to 5 parallel stream workers
 #
