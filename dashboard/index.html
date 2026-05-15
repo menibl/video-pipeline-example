@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAI Focus</title>
+  <style>
+    /* ============================
+       DESIGN SYSTEM
+    ============================ */
+    :root {
+      --bg:              #010101;
+      --bg-card:         #070c14;
+      --bg-card-hover:   #0c1422;
+      --blue:            #1a90ff;
+      --blue-bright:     #40b4ff;
+      --blue-dim:        rgba(26,144,255,0.15);
+      --blue-glow:       rgba(26,144,255,0.25);
+      --blue-glow-s:     rgba(26,144,255,0.5);
+      --text:            #c8e0ff;
+      --text-dim:        #3d5570;
+      --border:          rgba(26,144,255,0.12);
+      --border-b:        rgba(26,144,255,0.35);
+      --danger:          #ff3d5c;
+      --success:         #00e87c;
+      --warning:         #ffaa00;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ============================
+       SCREENS
+    ============================ */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .screen.active { display: flex; }
+
+    /* ============================
+       TOP NAV (shared)
+    ============================ */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      height: 56px;
+      background: rgba(1,1,1,0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+      z-index: 50;
+      gap: 16px;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--blue-bright);
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .logo-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--blue) 0%, #0044ff 100%);
+      box-shadow: 0 0 18px var(--blue-glow-s);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-center { flex: 1; display: flex; align-items: center; }
+
+    .nav-search {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+    }
+    .nav-search input {
+      width: 100%;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px 7px 34px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color .2s, background .2s;
+    }
+    .nav-search input::placeholder { color: var(--text-dim); }
+    .nav-search input:focus {
+      border-color: var(--blue);
+      background: rgba(26,144,255,0.04);
+    }
+    .nav-search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+    }
+
+    .nav-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .nav-breadcrumb .crumb-sep { color: #1a2a3a; }
+    .nav-breadcrumb .crumb-active { color: var(--text); font-weight: 600; }
+
+    .nav-profile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 8px;
+      transition: background .2s;
+      flex-shrink: 0;
+    }
+    .nav-profile:hover { background: rgba(255,255,255,0.04); }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue) 0%, #8800ee 100%);
+      border: 1.5px solid var(--border-b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: white;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-dim);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: color .2s, background .2s;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+
+    /* ============================
+       STATUS BAR (shared)
+    ============================ */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 0 24px;
+      height: 36px;
+      background: rgba(0,0,0,0.97);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      font-size: 11px;
+      font-family: 'Courier New', monospace;
+      overflow: hidden;
+    }
+
+    .sb-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .sb-dot.green { background: var(--success); box-shadow: 0 0 5px var(--success); animation: blink 2.5s infinite; }
+    .sb-dot.amber { background: var(--warning); box-shadow: 0 0 5px var(--warning); animation: blink 1.4s infinite; }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+    .sb-item { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .sb-sep   { color: #1a2a38; flex-shrink: 0; }
+    .sb-feed  { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, transparent 0, black 40px, black calc(100% - 40px), transparent 100%); }
+    .sb-ticker { display: inline-block; animation: scroll-ticker 28s linear infinite; color: var(--text-dim); }
+    @keyframes scroll-ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+    .sb-clock { color: var(--text-dim); margin-left: auto; flex-shrink: 0; }
+
+    /* ============================
+       ═══ HOME SCREEN ═══
+    ============================ */
+    .home-body {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 40px;
+      overflow: hidden;
+    }
+
+    /* Background radial glows + grid */
+    .home-body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 55% at 25% 55%, rgba(26,144,255,.07) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 45% at 75% 50%, rgba(0,60,255,.05) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 50% 10%, rgba(26,144,255,.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .home-body::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(26,144,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(26,144,255,.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      pointer-events: none;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      max-width: 960px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Dashboard cards */
+    .dash-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      min-height: 340px;
+      display: flex;
+      flex-direction: column;
+      transition: transform .3s ease, border-color .3s, box-shadow .3s;
+    }
+    .dash-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(26,144,255,.04) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .dash-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--blue);
+    }
+    .dash-card:hover::after { opacity: 1; }
+    .live-map-card { box-shadow: 0 0 40px rgba(26,144,255,.08); }
+    .live-map-card:hover { box-shadow: 0 10px 60px rgba(26,144,255,.22); }
+    .settings-card { box-shadow: 0 0 40px rgba(26,144,255,.06); }
+    .settings-card:hover { box-shadow: 0 10px 60px rgba(26,144,255,.18); }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+    .card-title { font-size: 21px; font-weight: 700; color: #e0eeff; margin-bottom: 3px; }
+    .card-sub   { font-size: 12px; color: var(--text-dim); letter-spacing: .4px; }
+
+    /* LIVE badge */
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      color: var(--success);
+      flex-shrink: 0;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: live-ring 1.6s ease-in-out infinite;
+    }
+    @keyframes live-ring {
+      0%,100% { box-shadow: 0 0 0 0 rgba(0,232,124,.6), 0 0 0 0 rgba(0,232,124,.2); }
+      50%      { box-shadow: 0 0 0 5px rgba(0,232,124,.0), 0 0 0 9px rgba(0,232,124,.0); }
+    }
+
+    /* Optimal chip */
+    .chip-ok {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(0,232,124,.1);
+      border: 1px solid rgba(0,232,124,.28);
+      color: var(--success);
+      flex-shrink: 0;
+    }
+
+    /* Isometric map canvas area */
+    .map-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .map-ring {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(26,144,255,.22);
+      animation: ring-breathe 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .map-ring.ring2 {
+      width: 260px;
+      height: 260px;
+      border-color: rgba(26,144,255,.1);
+      animation-delay: .6s;
+    }
+    @keyframes ring-breathe {
+      0%,100%{ transform:scale(1); opacity:.7; }
+      50%     { transform:scale(1.04); opacity:.25; }
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: flex;
+      gap: 0;
+      position: relative;
+      z-index: 1;
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .stat-item { flex: 1; padding: 0 12px; }
+    .stat-item:first-child { padding-left: 0; }
+    .stat-item + .stat-item { border-left: 1px solid var(--border); }
+    .stat-num   { font-size: 26px; font-weight: 800; line-height: 1; color: var(--blue-bright); }
+    .stat-num.red { color: var(--danger); }
+    .stat-lbl   { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-dim); margin-top: 3px; }
+
+    /* EQ bars */
+    .eq-wrap {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      padding: 8px 0;
+      min-height: 0;
+    }
+    .eq-bar {
+      flex: 1;
+      background: linear-gradient(to top, var(--blue), rgba(26,144,255,.4));
+      border-radius: 2px 2px 0 0;
+      box-shadow: 0 0 5px rgba(26,144,255,.3);
+      animation: eq-move var(--dur, 1.4s) ease-in-out infinite alternate;
+    }
+    @keyframes eq-move { from{height:var(--lo,15%)} to{height:var(--hi,70%)} }
+
+    /* Gear icons */
+    .gear-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .gear {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--blue-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      color: var(--blue);
+      animation: spin var(--gs, 9s) linear infinite;
+      flex-shrink: 0;
+    }
+    .gear.rev { animation-direction: reverse; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Card CTA arrow */
+    .card-cta {
+      position: absolute;
+      bottom: 22px;
+      right: 22px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue-bright);
+      opacity: 0;
+      transform: translateX(-5px);
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+    }
+    .dash-card:hover .card-cta { opacity: 1; transform: translateX(0); }
+
+    /* ============================
+       ═══ LIVE MAP SCREEN ═══
+    ============================ */
+    .livemap-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      overflow: hidden;
+    }
+
+    .livemap-canvas {
+      position: relative;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Blueprint grid */
+    .livemap-canvas::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(26,144,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(26,144,255,.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .lm-glow { position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 55% 50% at 40% 50%, rgba(26,144,255,.06) 0%, transparent 70%),
+        radial-gradient(ellipse 30% 30% at 70% 30%, rgba(255,68,92,.04) 0%, transparent 50%);
+    }
+
+    .livemap-sidebar {
+      border-left: 1px solid var(--border);
+      background: rgba(4,8,14,.95);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .lm-sidebar-hd {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--blue-bright);
+      flex-shrink: 0;
+    }
+
+    .lm-alerts {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .lm-alert {
+      display: flex;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(26,144,255,.06);
+    }
+    .lm-alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .lm-alert-dot.crit { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+    .lm-alert-dot.warn { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+    .lm-alert-dot.info { background: var(--blue-bright); }
+    .lm-alert-ts  { font-size: 11px; color: var(--text-dim); font-family: monospace; flex-shrink: 0; }
+    .lm-alert-msg { font-size: 12px; color: var(--text); }
+    .lm-alert-sub { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+
+    /* Camera feeds strip at bottom of sidebar */
+    .lm-cameras {
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .lm-cam {
+      background: rgba(26,144,255,.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      aspect-ratio: 16/9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      position: relative;
+      overflow: hidden;
+    }
+    .lm-cam.active { border-color: rgba(26,144,255,.4); }
+    .lm-cam.active::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(26,144,255,.03) 3px,
+        rgba(26,144,255,.03) 4px
+      );
+    }
+    .lm-cam-label { position: relative; z-index: 1; }
+    .lm-cam-rec { width: 5px; height: 5px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; }
+
+    /* Zone overlays on the big map */
+    .zone-overlay {
+      position: absolute;
+      border: 1.5px solid;
+      border-radius: 4px;
+      display: flex;
+      align-items: flex-start;
+      padding: 4px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .zone-overlay.blue  { border-color: rgba(26,144,255,.6); background: rgba(26,144,255,.06); color: var(--blue-bright); }
+    .zone-overlay.red   { border-color: rgba(255,61,92,.65); background: rgba(255,61,92,.07); color: var(--danger); animation: zone-alert .9s ease-in-out infinite alternate; }
+    .zone-overlay.green { border-color: rgba(0,232,124,.45); background: rgba(0,232,124,.04); color: var(--success); }
+    @keyframes zone-alert { from{box-shadow:0 0 0 0 rgba(255,61,92,0)} to{box-shadow:0 0 12px 2px rgba(255,61,92,.25)} }
+
+    /* ============================
+       ═══ MISSION CONFIG SCREEN ═══
+    ============================ */
+    .missions-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr 280px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Background blueprint */
+    .missions-body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(26,144,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(26,144,255,.025) 1px, transparent 1px);
+      background-size: 38px 38px;
+      pointer-events: none;
+    }
+
+    /* Column panels */
+    .col-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-right: 1px solid var(--border);
+      position: relative;
+      z-index: 1;
+    }
+    .col-panel:last-child { border-right: none; border-left: 1px solid var(--border); }
+    .col-editor { border-right: none; border-left: 1px solid var(--border); }
+
+    .panel-hd {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: rgba(0,0,0,.5);
+    }
+    .panel-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--blue-bright);
+    }
+    .panel-count {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: rgba(26,144,255,.08);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    /* Mission list */
+    .btn-new {
+      width: 100%;
+      padding: 9px;
+      background: rgba(26,144,255,.06);
+      border: 1px dashed rgba(26,144,255,.28);
+      border-radius: 8px;
+      color: var(--blue-bright);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background .2s, border-color .2s;
+    }
+    .btn-new:hover { background: rgba(26,144,255,.12); border-color: var(--blue); }
+
+    .m-card {
+      background: rgba(255,255,255,.018);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      margin-bottom: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background .2s, border-color .2s, box-shadow .2s;
+    }
+    .m-card:hover   { background: rgba(26,144,255,.06); border-color: var(--blue); }
+    .m-card.sel     { background: rgba(26,144,255,.08); border-color: var(--blue); box-shadow: 0 0 12px rgba(26,144,255,.18); }
+    .m-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .m-name { font-size: 13px; font-weight: 600; color: #ddeeff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-meta { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+    .m-badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 20px;
+      letter-spacing: .5px;
+      flex-shrink: 0;
+    }
+    .m-badge.on  { background: rgba(0,232,124,.1); color: var(--success); border: 1px solid rgba(0,232,124,.28); }
+    .m-badge.off { background: rgba(255,61,92,.08); color: var(--danger);  border: 1px solid rgba(255,61,92,.2); }
+    .del-btn {
+      width: 22px; height: 22px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      color: var(--danger);
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity .2s, background .2s;
+      flex-shrink: 0;
+    }
+    .m-card:hover .del-btn { opacity: 1; }
+    .del-btn:hover { background: rgba(255,61,92,.14); }
+
+    /* Editor */
+    .ed-section { margin-bottom: 24px; }
+
+    .section-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .section-lbl::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Logic builder */
+    .logic-box {
+      background: rgba(26,144,255,.04);
+      border: 1px solid var(--border-b);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .logic-word { font-size: 14px; font-weight: 600; color: var(--text-dim); }
+    .logic-sel {
+      background: rgba(26,144,255,.1);
+      border: 1px solid var(--border-b);
+      border-radius: 7px;
+      padding: 7px 26px 7px 12px;
+      color: var(--blue-bright);
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2340b4ff'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-color: rgba(26,144,255,.1);
+      transition: border-color .2s;
+    }
+    .logic-sel:focus { border-color: var(--blue); }
+    .logic-sel option { background: #0a0e18; color: var(--text); }
+    .logic-action {
+      background: rgba(255,170,0,.1);
+      border: 1px solid rgba(255,170,0,.3);
+      border-radius: 7px;
+      padding: 7px 12px;
+      color: var(--warning);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    /* Camera grid */
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .cam-cell {
+      background: rgba(255,255,255,.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color .2s, background .2s;
+    }
+    .cam-cell.on   { border-color: rgba(26,144,255,.4); background: rgba(26,144,255,.05); }
+    .cam-cell.crit { border-color: rgba(255,61,92,.45); background: rgba(255,61,92,.04); }
+
+    .cam-lbl { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--text-dim); }
+    .cam-cell.on   .cam-lbl { color: var(--blue-bright); }
+    .cam-cell.crit .cam-lbl { color: var(--danger); }
+
+    .cam-row { display: flex; align-items: center; justify-content: space-between; }
+
+    .tog {
+      width: 28px; height: 16px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.12);
+      position: relative;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .tog.on { background: var(--blue); box-shadow: 0 0 7px rgba(26,144,255,.45); }
+    .tog::after {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: white;
+      top: 2px; left: 2px;
+      transition: transform .2s;
+    }
+    .tog.on::after { transform: translateX(12px); }
+
+    .crit-flag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: .5px;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      transition: all .2s;
+    }
+    .crit-flag.on { color: var(--danger); border-color: rgba(255,61,92,.4); background: rgba(255,61,92,.08); }
+
+    /* AI confidence slider */
+    .conf-row { display: flex; align-items: center; gap: 14px; }
+    .conf-track { flex: 1; position: relative; }
+
+    .conf-slider {
+      width: 100%;
+      height: 4px;
+      -webkit-appearance: none;
+      appearance: none;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+      background: linear-gradient(
+        to right,
+        var(--blue) 0%,
+        var(--blue) var(--val, 65%),
+        rgba(255,255,255,.08) var(--val, 65%),
+        rgba(255,255,255,.08) 100%
+      );
+    }
+    .conf-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--blue-bright);
+      box-shadow: 0 0 12px var(--blue-glow-s);
+      cursor: pointer;
+      border: 2px solid white;
+    }
+    .conf-slider::-moz-range-thumb {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--blue-bright);
+      box-shadow: 0 0 12px var(--blue-glow-s);
+      cursor: pointer;
+      border: 2px solid white;
+    }
+    .conf-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-dim); margin-top: 5px; }
+    .conf-val { width: 46px; text-align: right; font-size: 20px; font-weight: 800; color: var(--blue-bright); }
+
+    .conf-hint {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(26,144,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+    .conf-hint em { color: var(--blue-bright); font-style: normal; font-weight: 700; }
+
+    /* Editor save/discard buttons */
+    .ed-actions { display: flex; gap: 8px; }
+    .btn-discard {
+      padding: 5px 14px; border-radius: 6px;
+      border: 1px solid var(--border); background: rgba(255,255,255,.03);
+      color: var(--text-dim); font-size: 11px; cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .btn-discard:hover { background: rgba(255,255,255,.06); color: var(--text); }
+    .btn-save {
+      padding: 5px 14px; border-radius: 6px;
+      border: 1px solid rgba(26,144,255,.4); background: rgba(26,144,255,.1);
+      color: var(--blue-bright); font-size: 11px; font-weight: 700; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-save:hover { background: rgba(26,144,255,.18); }
+
+    .ed-divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    /* Visual preview column */
+    .prev-map {
+      background: rgba(0,8,18,.7);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      height: 148px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .prev-map-glow {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(26,144,255,.3) 0%, transparent 55%),
+        radial-gradient(ellipse at 72% 62%, rgba(0,80,255,.2) 0%, transparent 45%);
+      filter: blur(6px);
+    }
+    .prev-zone {
+      position: absolute;
+      border-radius: 4px;
+      border: 1px solid;
+    }
+    .prev-zone-lbl { font-size: 9px; font-weight: 800; padding: 2px 5px; letter-spacing: 1px; }
+
+    .chart-box {
+      background: rgba(0,8,18,.45);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+    }
+    .chart-title { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 10px; }
+    .chart-bars { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
+    .chart-bar  { flex: 1; background: linear-gradient(to top, var(--blue), rgba(26,144,255,.28)); border-radius: 2px 2px 0 0; min-height: 3px; }
+    .chart-axis { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-dim); margin-top: 4px; }
+
+    .prev-stats { margin-top: 12px; display: flex; flex-direction: column; gap: 7px; }
+    .prev-stat  { display: flex; justify-content: space-between; font-size: 11px; }
+    .prev-stat-lbl { color: var(--text-dim); }
+    .prev-stat-val { font-weight: 700; }
+
+    /* ============================
+       SCROLLBAR
+    ============================ */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- ==========================================
+     SCREEN: HOME DASHBOARD
+========================================== -->
+<div id="s-home" class="screen active">
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="3.5" fill="white"/>
+          <circle cx="8" cy="8" r="6.5" stroke="white" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+        </svg>
+      </div>
+      MAI Focus
+    </div>
+    <div class="nav-center">
+      <div class="nav-search">
+        <svg class="nav-search-icon" width="13" height="13" viewBox="0 0 13 13" fill="currentColor">
+          <circle cx="5.5" cy="5.5" r="4" stroke="currentColor" stroke-width="1.4" fill="none"/>
+          <path d="M9 9 L12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input type="text" placeholder="Search cameras, zones, missions…">
+      </div>
+    </div>
+    <div class="nav-profile">
+      <div class="avatar">MF</div>
+      <span style="font-size:13px;color:var(--text)">Admin</span>
+      <svg width="9" height="5" viewBox="0 0 9 5" fill="var(--text-dim)"><path d="M0 0l4.5 5L9 0z"/></svg>
+    </div>
+  </nav>
+
+  <div class="home-body">
+    <div class="cards-grid">
+
+      <!-- Live Map Card -->
+      <div class="dash-card live-map-card" onclick="goto('livemap')">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Live Map</div>
+            <div class="card-sub">Premises overview · Real-time</div>
+          </div>
+          <div class="live-badge">
+            <div class="live-dot"></div>LIVE
+          </div>
+        </div>
+
+        <div class="map-wrap">
+          <div class="map-ring"></div>
+          <div class="map-ring ring2"></div>
+          <svg width="200" height="150" viewBox="0 0 200 150" fill="none" style="position:relative;z-index:1">
+            <!-- iso grid -->
+            <g stroke="rgba(26,144,255,.3)" stroke-width=".5" opacity=".5">
+              <line x1="10" y1="110" x2="100" y2="60"/><line x1="35" y1="122" x2="125" y2="72"/>
+              <line x1="60" y1="135" x2="150" y2="85"/><line x1="85" y1="148" x2="175" y2="98"/>
+              <line x1="10" y1="110" x2="60" y2="135"/><line x1="47" y1="92" x2="97" y2="117"/>
+              <line x1="84" y1="74" x2="134" y2="99"/><line x1="121" y1="56" x2="171" y2="81"/>
+            </g>
+            <!-- building A (tall) -->
+            <polygon points="45,82 70,69 95,82 70,95" fill="rgba(26,144,255,.18)" stroke="rgba(26,144,255,.55)" stroke-width=".8"/>
+            <polygon points="45,82 70,95 70,60 45,47" fill="rgba(26,144,255,.09)" stroke="rgba(26,144,255,.45)" stroke-width=".8"/>
+            <polygon points="70,95 95,82 95,47 70,60" fill="rgba(26,144,255,.13)" stroke="rgba(26,144,255,.45)" stroke-width=".8"/>
+            <!-- building B (short) -->
+            <polygon points="110,100 130,91 150,100 130,109" fill="rgba(26,144,255,.15)" stroke="rgba(26,144,255,.5)" stroke-width=".8"/>
+            <polygon points="110,100 130,109 130,87 110,78" fill="rgba(26,144,255,.07)" stroke="rgba(26,144,255,.38)" stroke-width=".8"/>
+            <polygon points="130,109 150,100 150,78 130,87" fill="rgba(26,144,255,.1)" stroke="rgba(26,144,255,.38)" stroke-width=".8"/>
+            <!-- zone A (blue) -->
+            <polygon points="18,115 60,92 102,115 60,138" fill="rgba(26,144,255,.05)" stroke="rgba(26,144,255,.7)" stroke-width="1" stroke-dasharray="4 2"/>
+            <!-- zone C (alert / red) -->
+            <polygon points="118,75 142,64 166,75 142,86" fill="rgba(255,61,92,.06)" stroke="rgba(255,61,92,.65)" stroke-width="1" stroke-dasharray="3 2"/>
+            <!-- pulse nodes -->
+            <circle cx="60" cy="92" r="3.5" fill="rgba(26,144,255,.9)">
+              <animate attributeName="r" values="3.5;7;3.5" dur="2.2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="1;0.2;1" dur="2.2s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="142" cy="75" r="3.5" fill="rgba(255,61,92,.9)">
+              <animate attributeName="r" values="3.5;6;3.5" dur="1.3s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="1;0.15;1" dur="1.3s" repeatCount="indefinite"/>
+            </circle>
+          </svg>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-item">
+            <div class="stat-num" id="stat-zones">7</div>
+            <div class="stat-lbl">Active Zones</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num red" id="stat-alerts">2</div>
+            <div class="stat-lbl">Critical Alerts</div>
+          </div>
+        </div>
+        <div class="card-cta">Open Full Map →</div>
+      </div>
+
+      <!-- Settings & Missions Card -->
+      <div class="dash-card settings-card" onclick="goto('missions')">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Settings & Missions</div>
+            <div class="card-sub">Configuration · AI Control</div>
+          </div>
+          <div class="chip-ok">
+            <svg width="7" height="7" viewBox="0 0 7 7"><circle cx="3.5" cy="3.5" r="3.5" fill="currentColor"/></svg>
+            Optimal
+          </div>
+        </div>
+
+        <div class="gear-row">
+          <div class="gear" style="--gs:9s">⚙</div>
+          <div class="gear rev" style="--gs:6s;width:24px;height:24px;font-size:14px">⚙</div>
+          <div class="gear" style="--gs:11s;width:28px;height:28px;font-size:15px">⚙</div>
+        </div>
+
+        <div class="eq-wrap" id="eq-wrap"></div>
+
+        <div class="stats-row">
+          <div class="stat-item">
+            <div class="stat-num" id="stat-missions">3</div>
+            <div class="stat-lbl">Configured Missions</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" style="font-size:16px;color:var(--success)">Optimal</div>
+            <div class="stat-lbl">System Health</div>
+          </div>
+        </div>
+        <div class="card-cta">Configure →</div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer class="status-bar">
+    <div class="sb-item">
+      <div class="sb-dot green"></div>
+      <span style="color:var(--text-dim)">GCPDEV1 Server Connected</span>
+    </div>
+    <span class="sb-sep">|</span>
+    <div class="sb-item">
+      <div class="sb-dot amber"></div>
+      <span style="color:var(--text-dim)">ALERT FEED</span>
+    </div>
+    <div class="sb-feed">
+      <span class="sb-ticker" id="sb-ticker"></span>
+    </div>
+    <div class="sb-clock" id="sb-clock"></div>
+  </footer>
+</div>
+
+<!-- ==========================================
+     SCREEN: LIVE MAP
+========================================== -->
+<div id="s-livemap" class="screen">
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="3.5" fill="white"/>
+          <circle cx="8" cy="8" r="6.5" stroke="white" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+        </svg>
+      </div>
+      MAI Focus
+    </div>
+    <div class="nav-center">
+      <nav class="nav-breadcrumb">
+        <button class="nav-btn" onclick="goto('home')">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M7 2L4 5.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Dashboard
+        </button>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-active">Live Map</span>
+      </nav>
+    </div>
+    <div class="nav-profile">
+      <div class="live-badge" style="margin-right:12px"><div class="live-dot"></div>LIVE</div>
+      <div class="avatar">MF</div>
+      <span style="font-size:13px;color:var(--text)">Admin</span>
+    </div>
+  </nav>
+
+  <div class="livemap-body">
+    <!-- Big map canvas -->
+    <div class="livemap-canvas" id="lm-canvas">
+      <div class="lm-glow"></div>
+
+      <!-- Zones -->
+      <div class="zone-overlay blue"  style="left:8%;top:38%;width:26%;height:20%">ZONE A</div>
+      <div class="zone-overlay green" style="left:30%;top:55%;width:20%;height:18%">ZONE B</div>
+      <div class="zone-overlay red"   style="left:58%;top:22%;width:24%;height:18%">ZONE C — ALERT</div>
+      <div class="zone-overlay blue"  style="left:52%;top:52%;width:22%;height:22%">ZONE D</div>
+
+      <!-- Isometric map SVG fills the canvas -->
+      <svg width="100%" height="100%" viewBox="0 0 900 600" fill="none" preserveAspectRatio="xMidYMid meet"
+           style="position:absolute;inset:0;pointer-events:none">
+        <!-- Grid -->
+        <g stroke="rgba(26,144,255,.18)" stroke-width=".7" opacity=".7">
+          <line x1="0"  y1="450" x2="450" y2="225"/><line x1="100" y1="500" x2="550" y2="275"/>
+          <line x1="200" y1="550" x2="650" y2="325"/><line x1="300" y1="600" x2="750" y2="375"/>
+          <line x1="400" y1="600" x2="850" y2="350"/><line x1="500" y1="600" x2="900" y2="375"/>
+          <line x1="0"  y1="450" x2="250" y2="575"/><line x1="150" y1="375" x2="400" y2="500"/>
+          <line x1="300" y1="300" x2="550" y2="425"/><line x1="450" y1="225" x2="700" y2="350"/>
+          <line x1="600" y1="150" x2="850" y2="275"/>
+        </g>
+        <!-- Large buildings -->
+        <!-- B1 -->
+        <polygon points="180,350 280,300 380,350 280,400" fill="rgba(26,144,255,.15)" stroke="rgba(26,144,255,.5)" stroke-width="1"/>
+        <polygon points="180,350 280,400 280,260 180,210" fill="rgba(26,144,255,.07)" stroke="rgba(26,144,255,.38)" stroke-width="1"/>
+        <polygon points="280,400 380,350 380,210 280,260" fill="rgba(26,144,255,.1)" stroke="rgba(26,144,255,.38)" stroke-width="1"/>
+        <!-- B2 -->
+        <polygon points="470,300 550,263 630,300 550,337" fill="rgba(26,144,255,.13)" stroke="rgba(26,144,255,.45)" stroke-width="1"/>
+        <polygon points="470,300 550,337 550,230 470,193" fill="rgba(26,144,255,.06)" stroke="rgba(26,144,255,.35)" stroke-width="1"/>
+        <polygon points="550,337 630,300 630,193 550,230" fill="rgba(26,144,255,.09)" stroke="rgba(26,144,255,.35)" stroke-width="1"/>
+        <!-- B3 small -->
+        <polygon points="680,380 730,357 780,380 730,403" fill="rgba(26,144,255,.12)" stroke="rgba(26,144,255,.42)" stroke-width="1"/>
+        <polygon points="680,380 730,403 730,336 680,313" fill="rgba(26,144,255,.06)" stroke="rgba(26,144,255,.3)" stroke-width="1"/>
+        <polygon points="730,403 780,380 780,313 730,336" fill="rgba(26,144,255,.08)" stroke="rgba(26,144,255,.3)" stroke-width="1"/>
+
+        <!-- Animated alert pulses -->
+        <circle cx="280" cy="300" r="6" fill="rgba(26,144,255,.8)">
+          <animate attributeName="r" values="6;14;6" dur="2.5s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;0.15;1" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="550" cy="263" r="6" fill="rgba(255,61,92,.85)">
+          <animate attributeName="r" values="6;12;6" dur="1.4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;0.1;1" dur="1.4s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="730" cy="357" r="5" fill="rgba(26,144,255,.7)">
+          <animate attributeName="r" values="5;10;5" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;0.2;1" dur="3s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+
+      <!-- Bottom-left info chip -->
+      <div style="position:absolute;bottom:16px;left:16px;display:flex;flex-direction:column;gap:6px;z-index:5">
+        <div style="background:rgba(0,0,0,.7);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:11px;">
+          <div style="color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;font-size:9px;margin-bottom:4px;">Active Zones</div>
+          <div style="font-size:20px;font-weight:800;color:var(--blue-bright)" id="lm-zones">7</div>
+        </div>
+        <div style="background:rgba(0,0,0,.7);border:1px solid rgba(255,61,92,.3);border-radius:8px;padding:8px 12px;font-size:11px;">
+          <div style="color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;font-size:9px;margin-bottom:4px;">Critical Alerts</div>
+          <div style="font-size:20px;font-weight:800;color:var(--danger)" id="lm-crits">2</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert sidebar -->
+    <div class="livemap-sidebar">
+      <div class="lm-sidebar-hd">Alert Feed</div>
+      <div class="lm-alerts" id="lm-alerts"></div>
+
+      <!-- Camera thumbnails -->
+      <div style="padding:10px 14px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);border-top:1px solid var(--border);flex-shrink:0;">Camera Feeds</div>
+      <div class="lm-cameras">
+        <div class="lm-cam active"><div class="lm-cam-rec"></div><div class="lm-cam-label">C1</div></div>
+        <div class="lm-cam active"><div class="lm-cam-rec"></div><div class="lm-cam-label">C2</div></div>
+        <div class="lm-cam active"><div class="lm-cam-rec"></div><div class="lm-cam-label">C3</div></div>
+        <div class="lm-cam"       ><div class="lm-cam-label" style="color:var(--text-dim)">C4 — OFF</div></div>
+        <div class="lm-cam active"><div class="lm-cam-rec"></div><div class="lm-cam-label">C5</div></div>
+        <div class="lm-cam"       ><div class="lm-cam-label" style="color:var(--text-dim)">C6 — OFF</div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="status-bar">
+    <div class="sb-item"><div class="sb-dot green"></div><span style="color:var(--text-dim)">GCPDEV1 Server Connected</span></div>
+    <span class="sb-sep">|</span>
+    <div class="sb-item"><div class="sb-dot amber"></div><span style="color:var(--text-dim)">ALERT FEED</span></div>
+    <div class="sb-feed"><span class="sb-ticker" id="lm-ticker"></span></div>
+    <div class="sb-clock" id="lm-clock"></div>
+  </footer>
+</div>
+
+<!-- ==========================================
+     SCREEN: MISSION CONFIGURATION
+========================================== -->
+<div id="s-missions" class="screen">
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="3.5" fill="white"/>
+          <circle cx="8" cy="8" r="6.5" stroke="white" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+        </svg>
+      </div>
+      MAI Focus
+    </div>
+    <div class="nav-center">
+      <nav class="nav-breadcrumb">
+        <button class="nav-btn" onclick="goto('home')">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M7 2L4 5.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Dashboard
+        </button>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-active">Mission Configuration</span>
+      </nav>
+    </div>
+    <div class="nav-profile">
+      <div class="avatar">MF</div>
+      <span style="font-size:13px;color:var(--text)">Admin</span>
+    </div>
+  </nav>
+
+  <div class="missions-body">
+
+    <!-- COLUMN C: Visual Preview (left) -->
+    <div class="col-panel" style="border-left:none;border-right:1px solid var(--border)">
+      <div class="panel-hd">
+        <div class="panel-title">Visual Preview</div>
+        <span style="font-size:11px;color:var(--text-dim)" id="prev-name">Mission 1</span>
+      </div>
+      <div class="panel-body">
+        <div style="font-size:10px;color:var(--text-dim);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px">Zone Coverage</div>
+
+        <div class="prev-map">
+          <div class="prev-map-glow"></div>
+          <!-- zone overlays -->
+          <div class="prev-zone" style="left:12%;top:18%;width:42%;height:36%;border-color:rgba(26,144,255,.55);background:rgba(26,144,255,.08)">
+            <div class="prev-zone-lbl" style="color:var(--blue-bright)">ZONE A</div>
+          </div>
+          <div class="prev-zone" style="left:52%;top:46%;width:36%;height:32%;border-color:rgba(255,61,92,.55);background:rgba(255,61,92,.07)">
+            <div class="prev-zone-lbl" style="color:var(--danger)">ZONE C</div>
+          </div>
+          <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 280 148" fill="none">
+            <g stroke="rgba(26,144,255,.2)" stroke-width=".5" opacity=".6">
+              <line x1="0" y1="110" x2="140" y2="40"/><line x1="50" y1="130" x2="190" y2="60"/>
+              <line x1="100" y1="148" x2="240" y2="78"/>
+              <line x1="0" y1="110" x2="90" y2="148"/><line x1="70" y1="74" x2="160" y2="112"/>
+              <line x1="140" y1="40" x2="230" y2="78"/>
+            </g>
+            <circle cx="65" cy="58" r="4" fill="rgba(26,144,255,.8)"/>
+            <circle cx="65" cy="58" r="8" stroke="rgba(26,144,255,.35)" stroke-width="1" fill="none"/>
+            <circle cx="190" cy="90" r="4" fill="rgba(26,144,255,.8)"/>
+          </svg>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-title">Alert Frequency — 24h</div>
+          <div class="chart-bars" id="prev-chart"></div>
+          <div class="chart-axis">
+            <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>Now</span>
+          </div>
+        </div>
+
+        <div class="prev-stats">
+          <div class="prev-stat">
+            <span class="prev-stat-lbl">Alerts today</span>
+            <span class="prev-stat-val" style="color:var(--warning)" id="prev-alerts-today">14</span>
+          </div>
+          <div class="prev-stat">
+            <span class="prev-stat-lbl">Last triggered</span>
+            <span class="prev-stat-val" id="prev-last-trig">11:05</span>
+          </div>
+          <div class="prev-stat">
+            <span class="prev-stat-lbl">Active cameras</span>
+            <span class="prev-stat-val" style="color:var(--blue-bright)" id="prev-cam-count">3 / 6</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN B: Mission Editor (center) -->
+    <div class="col-panel col-editor">
+      <div class="panel-hd">
+        <div class="panel-title">Mission Editor</div>
+        <div class="ed-actions">
+          <button class="btn-discard">Discard</button>
+          <button class="btn-save" onclick="saveMission()">Save Mission</button>
+        </div>
+      </div>
+      <div class="panel-body" id="editor-body">
+
+        <!-- Trigger logic -->
+        <div class="ed-section">
+          <div class="section-lbl">Trigger Logic</div>
+          <div class="logic-box">
+            <span class="logic-word">When</span>
+            <select class="logic-sel" id="logic-obj">
+              <option>Person</option>
+              <option>Vehicle</option>
+              <option>Animal</option>
+              <option>Any Object</option>
+            </select>
+            <span class="logic-action">ENTERS</span>
+            <select class="logic-sel" id="logic-zone">
+              <option>Zone A</option>
+              <option>Zone B</option>
+              <option>Zone C</option>
+              <option>Zone D</option>
+              <option>All Zones</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ed-divider"></div>
+
+        <!-- Camera grid -->
+        <div class="ed-section">
+          <div class="section-lbl">Camera Assignment</div>
+          <div class="cam-grid" id="cam-grid"></div>
+        </div>
+
+        <div class="ed-divider"></div>
+
+        <!-- Confidence slider -->
+        <div class="ed-section">
+          <div class="section-lbl">AI Confidence Threshold</div>
+          <div class="conf-row">
+            <div class="conf-track">
+              <input type="range" class="conf-slider" id="conf-slider" min="0" max="100" value="65"
+                     oninput="onSlider(this)">
+              <div class="conf-labels">
+                <span>0%</span><span>Low</span><span>Medium</span><span>High</span><span>100%</span>
+              </div>
+            </div>
+            <div class="conf-val" id="conf-val">65%</div>
+          </div>
+          <div class="conf-hint">
+            At <em id="conf-em">65%</em> confidence, detections above this threshold trigger alerts.
+            Lower values increase sensitivity; higher values reduce false positives.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- COLUMN A: Mission Registry (right) -->
+    <div class="col-panel">
+      <div class="panel-hd">
+        <div class="panel-title">Mission Registry</div>
+        <span class="panel-count" id="m-count-badge">3</span>
+      </div>
+      <div class="panel-body">
+        <button class="btn-new" onclick="newMission()">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="currentColor">
+            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          Create New Mission
+        </button>
+        <div id="m-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="status-bar">
+    <div class="sb-item"><div class="sb-dot green"></div><span style="color:var(--text-dim)">GCPDEV1 Server Connected</span></div>
+    <span class="sb-sep">|</span>
+    <div class="sb-item"><div class="sb-dot amber"></div><span style="color:var(--text-dim)">ALERT FEED</span></div>
+    <div class="sb-feed"><span class="sb-ticker" id="mc-ticker"></span></div>
+    <div class="sb-clock" id="mc-clock"></div>
+  </footer>
+</div>
+
+<!-- ==========================================
+     JAVASCRIPT
+========================================== -->
+<script>
+  /* ==============================
+     APP STATE
+  ============================== */
+  const ICONS   = ['🎯','🚗','🌙','🛡','👁','⚡'];
+  const COLORS  = [
+    'rgba(26,144,255,.2)','rgba(0,200,120,.14)','rgba(180,80,255,.15)',
+    'rgba(255,160,0,.14)','rgba(0,220,200,.14)','rgba(255,80,80,.15)'
+  ];
+
+  const state = {
+    screen: 'home',
+    sel: 0,
+    missions: [
+      { name:'Perimeter Watch', status:'active',   obj:'Person',     zone:'Zone A',    cams:[1,1,0,1,0,0], crit:[0,0,0,1,0,0], conf:65,  alertsToday:14, lastTrig:'11:05' },
+      { name:'Vehicle Entry',   status:'active',   obj:'Vehicle',    zone:'Zone B',    cams:[0,0,1,0,1,0], crit:[0,0,1,0,0,0], conf:80,  alertsToday:3,  lastTrig:'09:44' },
+      { name:'Night Mode',      status:'inactive', obj:'Any Object', zone:'All Zones', cams:[1,1,1,0,0,0], crit:[0,0,0,0,0,0], conf:45,  alertsToday:0,  lastTrig:'—'    },
+    ],
+  };
+
+  /* ==============================
+     NAVIGATION
+  ============================== */
+  function goto(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('s-' + screen).classList.add('active');
+    state.screen = screen;
+    if (screen === 'missions') {
+      renderMissionList();
+      loadMission(state.sel);
+    }
+    if (screen === 'livemap') renderLiveAlerts();
+  }
+
+  /* ==============================
+     HOME — EQ BARS
+  ============================== */
+  (function initEq() {
+    const wrap = document.getElementById('eq-wrap');
+    for (let i = 0; i < 26; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'eq-bar';
+      const lo = (Math.random() * 15 + 8).toFixed(1);
+      const hi = (Math.random() * 55 + 25).toFixed(1);
+      const dur = (Math.random() * 1.4 + 0.7).toFixed(2);
+      bar.style.cssText = `height:${lo}%;--lo:${lo}%;--hi:${hi}%;--dur:${dur}s;animation-delay:${(i*0.065).toFixed(2)}s`;
+      wrap.appendChild(bar);
+    }
+  })();
+
+  /* ==============================
+     TICKER & CLOCK
+  ============================== */
+  const ALERT_MSGS = [
+    '11:05 — Motion Detected Zone C',
+    '10:58 — Person Detected · C4 · Zone A',
+    '10:47 — Vehicle Detected · C3 · Zone B',
+    '10:34 — Zone C Critical Alert',
+    '10:12 — System: AI Model Loaded',
+    '09:55 — Motion Detected Zone A',
+    '09:44 — Person Detected · C1 · Zone A',
+    '09:31 — Zone B Clear',
+  ];
+
+  function initTickers() {
+    const text = [...ALERT_MSGS, ...ALERT_MSGS].join('     •     ');
+    ['sb-ticker','lm-ticker','mc-ticker'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    });
+  }
+
+  function tickClock() {
+    const t = new Date().toTimeString().slice(0, 8);
+    ['sb-clock','lm-clock','mc-clock'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = t;
+    });
+  }
+
+  initTickers();
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* Home stats pulse */
+  setInterval(() => {
+    if (state.screen !== 'home') return;
+    document.getElementById('stat-zones').textContent  = 5 + Math.floor(Math.random() * 5);
+    document.getElementById('stat-alerts').textContent = Math.floor(Math.random() * 4);
+  }, 6000);
+
+  /* ==============================
+     LIVE MAP — ALERT LIST
+  ============================== */
+  const LIVE_ALERTS = [
+    { ts:'11:05', msg:'Motion Detected — Zone C', sub:'Camera C3 · AI: 91%', type:'crit' },
+    { ts:'11:03', msg:'Person Detected',           sub:'Camera C1 · Zone A · AI: 87%', type:'warn' },
+    { ts:'10:58', msg:'Motion Detected — Zone A',  sub:'Camera C4', type:'info' },
+    { ts:'10:55', msg:'Vehicle Detected',           sub:'Camera C2 · Zone B · AI: 78%', type:'warn' },
+    { ts:'10:47', msg:'Zone C Critical Alert',      sub:'Threshold exceeded 3x', type:'crit' },
+    { ts:'10:34', msg:'System Health Check',        sub:'All streams nominal', type:'info' },
+    { ts:'10:12', msg:'Motion Detected — Zone D',  sub:'Camera C5 · AI: 72%', type:'info' },
+    { ts:'09:55', msg:'Person Detected',            sub:'Camera C1 · Zone A · AI: 83%', type:'warn' },
+    { ts:'09:44', msg:'Vehicle Detected',           sub:'Camera C3 · Zone B · AI: 80%', type:'warn' },
+  ];
+
+  function renderLiveAlerts() {
+    const el = document.getElementById('lm-alerts');
+    el.innerHTML = LIVE_ALERTS.map(a => `
+      <div class="lm-alert">
+        <div class="lm-alert-dot ${a.type}"></div>
+        <div>
+          <div style="display:flex;gap:8px;align-items:baseline">
+            <span class="lm-alert-ts">${a.ts}</span>
+            <span class="lm-alert-msg">${a.msg}</span>
+          </div>
+          <div class="lm-alert-sub">${a.sub}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* ==============================
+     MISSION CONFIG
+  ============================== */
+  function renderMissionList() {
+    const list = document.getElementById('m-list');
+    list.innerHTML = state.missions.map((m, i) => `
+      <div class="m-card ${i === state.sel ? 'sel' : ''}" onclick="loadMission(${i})">
+        <div class="m-icon" style="background:${COLORS[i % COLORS.length]}">${ICONS[i % ICONS.length]}</div>
+        <div style="flex:1;min-width:0">
+          <div class="m-name">${m.name}</div>
+          <div class="m-meta">${m.obj} · ${m.zone}</div>
+        </div>
+        <span class="m-badge ${m.status === 'active' ? 'on' : 'off'}">${m.status === 'active' ? 'Active' : 'Inactive'}</span>
+        <div class="del-btn" onclick="delMission(event,${i})">✕</div>
+      </div>
+    `).join('');
+    document.getElementById('m-count-badge').textContent = state.missions.length;
+    document.getElementById('stat-missions').textContent = state.missions.length;
+  }
+
+  function loadMission(idx) {
+    state.sel = idx;
+    const m = state.missions[idx];
+
+    document.getElementById('prev-name').textContent        = m.name;
+    document.getElementById('prev-alerts-today').textContent = m.alertsToday;
+    document.getElementById('prev-last-trig').textContent   = m.lastTrig;
+    document.getElementById('prev-cam-count').textContent   = m.cams.filter(Boolean).length + ' / 6';
+
+    document.getElementById('logic-obj').value  = m.obj;
+    document.getElementById('logic-zone').value = m.zone;
+
+    const slider = document.getElementById('conf-slider');
+    slider.value = m.conf;
+    onSlider(slider);
+
+    renderCamGrid(m);
+    renderPreviewChart(m, idx);
+    renderMissionList();
+  }
+
+  function renderCamGrid(m) {
+    const grid = document.getElementById('cam-grid');
+    const LABELS = ['C1','C2','C3','C4','C5','C6'];
+    grid.innerHTML = LABELS.map((lbl, i) => {
+      const on   = m.cams[i];
+      const crit = m.crit[i];
+      return `
+        <div class="cam-cell ${on ? (crit ? 'crit' : 'on') : ''}">
+          <div class="cam-lbl">${lbl}</div>
+          <div class="cam-row">
+            <div class="tog ${on ? 'on' : ''}" onclick="toggleCam(${i})"></div>
+            <span class="crit-flag ${crit ? 'on' : ''}" onclick="toggleCrit(${i})">CRIT</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function toggleCam(i) {
+    const m = state.missions[state.sel];
+    m.cams[i] ^= 1;
+    if (!m.cams[i]) m.crit[i] = 0;
+    renderCamGrid(m);
+    document.getElementById('prev-cam-count').textContent = m.cams.filter(Boolean).length + ' / 6';
+  }
+
+  function toggleCrit(i) {
+    const m = state.missions[state.sel];
+    if (!m.cams[i]) return;
+    m.crit[i] ^= 1;
+    renderCamGrid(m);
+  }
+
+  function renderPreviewChart(m, idx) {
+    const container = document.getElementById('prev-chart');
+    const bars = Array.from({ length: 24 }, (_, h) => {
+      const base  = Math.sin((h + idx * 5) * 0.55) * 0.35 + 0.5;
+      const spike = (h === 11 || h === 16) ? 0.45 : 0;
+      return Math.max(0.04, Math.min(1, base + spike + (Math.random() * 0.08 - 0.04)));
+    });
+    container.innerHTML = bars.map(v =>
+      `<div class="chart-bar" style="height:${v*100}%;opacity:${0.35 + v*0.65}"></div>`
+    ).join('');
+  }
+
+  function onSlider(el) {
+    const v = el.value;
+    el.style.setProperty('--val', v + '%');
+    document.getElementById('conf-val').textContent = v + '%';
+    document.getElementById('conf-em').textContent  = v + '%';
+    if (state.missions[state.sel]) state.missions[state.sel].conf = +v;
+  }
+
+  function saveMission() {
+    const m = state.missions[state.sel];
+    m.obj  = document.getElementById('logic-obj').value;
+    m.zone = document.getElementById('logic-zone').value;
+    renderMissionList();
+
+    /* brief visual feedback */
+    const btn = document.querySelector('.btn-save');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Saved';
+    btn.style.background = 'rgba(0,232,124,.15)';
+    btn.style.borderColor = 'rgba(0,232,124,.4)';
+    btn.style.color = 'var(--success)';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+    }, 1800);
+  }
+
+  function newMission() {
+    const idx = state.missions.length;
+    state.missions.push({
+      name: `Mission ${idx + 1}`,
+      status: 'inactive',
+      obj: 'Person',
+      zone: 'Zone A',
+      cams: [0,0,0,0,0,0],
+      crit: [0,0,0,0,0,0],
+      conf: 60,
+      alertsToday: 0,
+      lastTrig: '—',
+    });
+    loadMission(idx);
+  }
+
+  function delMission(e, idx) {
+    e.stopPropagation();
+    if (state.missions.length === 1) return;
+    state.missions.splice(idx, 1);
+    loadMission(Math.min(state.sel, state.missions.length - 1));
+  }
+</script>
+</body>
+</html>

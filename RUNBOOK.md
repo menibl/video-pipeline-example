@@ -215,6 +215,46 @@ DB_PASSWORD=YourStrongPassword
 CAMERA_ID_1=cam-001
 ```
 
+### Real DB API test profile (copy/paste)
+
+If you only want to test the pipeline against your real DB via API, this is the
+smallest working `.env`:
+
+```dotenv
+# Use this single DSN if you prefer (when set, DB_* is ignored):
+# DATABASE_URL=postgresql://pipeline_user:password@db-host:5432/maia
+
+DB_HOST=<real-db-host>
+DB_PORT=5432
+DB_NAME=<real-db-name>
+DB_USER=<real-db-user>
+DB_PASSWORD=<real-db-password>
+CAMERA_ID_1=<camera-id-existing-in-cameras-table>
+
+# Optional for user scoping:
+# USER_ID_1=<existing-user-id>
+```
+
+Then run:
+
+```bash
+./deploy/validate-env.sh .env
+docker compose build
+docker compose up stream-1
+```
+
+For a clean-host smoke run that validates compose, builds the image, starts
+`stream-1`, and tails logs for a fixed window:
+
+```bash
+chmod +x deploy/*.sh
+./deploy/smoke-test.sh .env stream-1
+```
+
+If `stream-1` exits quickly, check logs for:
+- `No camera config found` → `CAMERA_ID_1` or `USER_ID_1` does not match DB rows
+- `DB connection failed` → DB host/port/credentials/network not reachable
+
 Save and close the file.  **Never commit `.env` to Git.**
 
 ---

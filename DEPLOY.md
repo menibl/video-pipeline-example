@@ -91,6 +91,21 @@ docker compose logs -f     # tail logs from all containers
 docker compose logs stream-1 -f   # single container
 ```
 
+### 7. Clean-host smoke test
+
+Use the included script when validating a fresh Linux host end-to-end:
+
+```bash
+chmod +x deploy/*.sh
+./deploy/smoke-test.sh .env stream-1
+```
+
+This performs:
+- env validation
+- `docker compose config`
+- image build
+- timed `stream-1` startup with live logs
+
 ---
 
 ## Environment Variables
